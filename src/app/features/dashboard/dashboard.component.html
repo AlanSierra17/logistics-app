@@ -1,0 +1,45 @@
+<div class="dashboard-container">
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" [class.collapsed]="isSidebarCollapsed">
+    <div class="sidebar-header">
+      <a [routerLink]="['/home/overview']" class="logo-section" title="Ir al inicio">
+        <div class="logo-placeholder">
+          <img src="assets/logo.png" alt="Logo Logística" class="logo-image" />
+        </div>
+        <h2 *ngIf="!isSidebarCollapsed">Logística</h2>
+      </a>
+      <button class="toggle-btn" (click)="toggleSidebar()">
+        <span *ngIf="!isSidebarCollapsed">◀</span>
+        <span *ngIf="isSidebarCollapsed">▶</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a *ngFor="let item of menuItems"
+         [routerLink]="item.path"
+         routerLinkActive="active"
+         class="nav-item"
+         [title]="item.label">
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-label" *ngIf="!isSidebarCollapsed">{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info" *ngIf="!isSidebarCollapsed">
+        <span class="user-email">{{ userEmail }}</span>
+      </div>
+      <button class="btn-logout" (click)="onLogout()" [title]="'Cerrar Sesión'">
+        <span class="logout-icon">🚪</span>
+        <span *ngIf="!isSidebarCollapsed">Cerrar Sesión</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <div class="content-wrapper">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

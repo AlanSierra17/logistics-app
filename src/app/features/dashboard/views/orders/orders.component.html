@@ -1,0 +1,358 @@
+<!-- Reemplaza la tabla completa con esta versión actualizada -->
+<div class="orders-container">
+  <!-- Header -->
+  <div class="orders-header">
+    <div class="header-content">
+      <h1>Gestión de Pedidos</h1>
+      <p>Administra los pedidos de clientes</p>
+    </div>
+    <button class="btn-primary" (click)="openCreateModal()">
+      <span class="btn-icon">+</span>
+      Nuevo Pedido
+    </button>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-info">
+        <h3>Total Pedidos</h3>
+        <p class="stat-value">{{ stats.totalOrders }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-info">
+        <h3>Pendientes</h3>
+        <p class="stat-value">{{ stats.pendingOrders }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📝</div>
+      <div class="stat-info">
+        <h3>En Preparación</h3>
+        <p class="stat-value">{{ stats.inPreparation }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🚚</div>
+      <div class="stat-info">
+        <h3>En Entrega</h3>
+        <p class="stat-value">{{ stats.inDelivery }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search and Filter Section -->
+  <div class="search-section">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text"
+             [(ngModel)]="searchTerm"
+             placeholder="Buscar por número, cliente, email o teléfono..."
+             class="search-input" />
+    </div>
+    <div class="filter-section">
+      <label for="status-filter">Estado:</label>
+      <select id="status-filter" [(ngModel)]="filterStatus" class="filter-select">
+        <option value="all">Todos los Estados</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+      </select>
+    </div>
+    <div class="results-count">
+      {{ filteredOrders.length }} {{ filteredOrders.length === 1 ? 'pedido' : 'pedidos' }}
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  <div class="table-container">
+    <table class="orders-table" *ngIf="filteredOrders.length > 0">
+      <thead>
+        <tr>
+          <th>Nº Pedido</th>
+          <th>Cliente</th>
+          <th>Productos</th>
+          <th>Estado</th>
+          <th>Prioridad</th>
+          <th>Fecha</th>
+          <th class="actions-column">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of filteredOrders">
+          <td>
+            <span class="order-number">{{ order.orderNumber }}</span>
+          </td>
+          <td>
+            <div class="customer-info">
+              <strong>{{ order.customerName }}</strong>
+              <small>{{ order.customerEmail }}</small>
+              <small>{{ order.customerPhone }}</small>
+            </div>
+          </td>
+          <td>
+            <div class="products-summary">
+              <span class="product-count">{{ order.items.length }} {{ order.items.length === 1 ? 'producto' : 'productos' }}</span>
+              <small>({{ getTotalItems(order) }} unidades)</small>
+            </div>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getStatusClass(order.status)">
+              {{ order.status }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getPriorityClass(order.priority)">
+              {{ order.priority }}
+            </span>
+          </td>
+          <td>{{ formatDate(order.createdAt) }}</td>
+          <td class="actions-column">
+            <div class="action-buttons">
+              <button class="btn-icon-action btn-edit" (click)="openEditModal(order)" title="Editar">
+                ✏️
+              </button>
+              <button class="btn-icon-action btn-delete" (click)="deleteOrder(order)" title="Eliminar">
+                🗑️
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="filteredOrders.length === 0">
+      <div class="empty-icon">📋</div>
+      <h3>No se encontraron pedidos</h3>
+      <p *ngIf="searchTerm || filterStatus !== 'all'">Intenta con otros términos de búsqueda o filtros</p>
+      <p *ngIf="!searchTerm && filterStatus === 'all'">Comienza creando un nuevo pedido</p>
+      <button class="btn-primary" (click)="openCreateModal()" *ngIf="!searchTerm && filterStatus === 'all'">
+        Crear Primer Pedido
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        <span *ngIf="!isEditMode">Nuevo Pedido</span>
+        <span *ngIf="isEditMode && !isViewOnly">Editar Pedido</span>
+        <span *ngIf="isEditMode && isViewOnly">Ver Pedido</span>
+        <span class="order-number-badge" *ngIf="isEditMode && currentOrder.orderNumber">
+          {{ currentOrder.orderNumber }}
+        </span>
+      </h2>
+      <button class="btn-close" (click)="closeModal()">×</button>
+    </div>
+
+    <form class="modal-body" (ngSubmit)="saveOrder()">
+      <!-- View Only Alert -->
+      <div class="alert-info" *ngIf="isViewOnly">
+        <span class="alert-icon">ℹ️</span>
+        <p>
+          Este pedido está en estado "{{ currentOrder.status }}".
+          Solo puedes editar el estado, prioridad y notas. Los productos no pueden ser modificados.
+        </p>
+      </div>
+
+      <!-- Customer Information -->
+      <div class="form-section">
+        <h3>Información del Cliente</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customerName">Nombre del Cliente *</label>
+            <input type="text"
+                   id="customerName"
+                   [(ngModel)]="orderForm.customerName"
+                   name="customerName"
+                   placeholder="Nombre completo"
+                   [disabled]="isViewOnly"
+                   required />
+          </div>
+
+          <div class="form-group">
+            <label for="customerEmail">Correo Electrónico *</label>
+            <input type="email"
+                   id="customerEmail"
+                   [(ngModel)]="orderForm.customerEmail"
+                   name="customerEmail"
+                   placeholder="correo@ejemplo.com"
+                   [disabled]="isViewOnly"
+                   required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customerPhone">Teléfono *</label>
+            <input type="tel"
+                   id="customerPhone"
+                   [(ngModel)]="orderForm.customerPhone"
+                   name="customerPhone"
+                   placeholder="+57 300 123 4567"
+                   [disabled]="isViewOnly"
+                   required />
+          </div>
+
+          <div class="form-group">
+            <label for="deliveryAddress">Dirección de Entrega *</label>
+            <input type="text"
+                   id="deliveryAddress"
+                   [(ngModel)]="orderForm.deliveryAddress"
+                   name="deliveryAddress"
+                   placeholder="Dirección completa"
+                   [disabled]="isViewOnly"
+                   required />
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Section -->
+      <div class="form-section">
+        <h3>Productos</h3>
+
+        <!-- Add Product -->
+        <div class="add-product-section" *ngIf="!isEditMode || !isViewOnly">
+          <div class="form-row">
+            <div class="form-group flex-grow">
+              <label for="product">Seleccionar Producto</label>
+              <select id="product" [(ngModel)]="selectedProductId" name="product" class="select-product">
+                <option value="">-- Seleccione un producto --</option>
+                <option *ngFor="let item of availableProducts" [value]="item.id">
+                  {{ item.name }} ({{ item.code }}) - Disponible: {{ item.quantity }} {{ item.unit }}
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quantity">Cantidad</label>
+              <input type="number"
+                     id="quantity"
+                     [(ngModel)]="selectedQuantity"
+                     name="quantity"
+                     min="1"
+                     [max]="maxQuantityForSelectedProduct"
+                     [disabled]="!selectedProductId" />
+            </div>
+
+            <div class="form-group align-end">
+              <button type="button"
+                      class="btn-add-product"
+                      (click)="addProduct()"
+                      [disabled]="!selectedProductId || selectedQuantity <= 0">
+                + Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products List -->
+        <div class="products-list" *ngIf="orderForm.items.length > 0">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Unidad</th>
+                <th *ngIf="!isViewOnly">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of orderForm.items; let i = index">
+                <td><span class="product-code">{{ item.productCode }}</span></td>
+                <td>{{ item.productName }}</td>
+                <td><strong>{{ item.quantity }}</strong></td>
+                <td>{{ item.unit }}</td>
+                <td *ngIf="!isViewOnly">
+                  <button type="button" class="btn-remove" (click)="removeProduct(i)">
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="no-products" *ngIf="orderForm.items.length === 0">
+          <p>No hay productos agregados al pedido</p>
+        </div>
+      </div>
+
+      <!-- Order Details -->
+      <div class="form-section">
+        <h3>Detalles del Pedido</h3>
+
+        <!-- Status Selection with info -->
+        <div class="form-group">
+          <label for="status">Estado del Pedido *</label>
+          <select id="status"
+                  [(ngModel)]="orderForm.status"
+                  name="status"
+                  class="status-select">
+            <option *ngFor="let status of statuses" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+          <small class="field-hint">
+            Cambiar el estado manualmente puede afectar el flujo del pedido
+          </small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="priority">Prioridad</label>
+            <select id="priority" [(ngModel)]="orderForm.priority" name="priority">
+              <option *ngFor="let priority of priorities" [value]="priority">{{ priority }}</option>
+            </select>
+          </div>
+
+          <div class="form-group" *ngIf="isEditMode">
+            <label>Estado Actual Original</label>
+            <div class="current-status-display">
+              <span class="badge" [ngClass]="getStatusClass(currentOrder.status!)">
+                {{ currentOrder.status }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notas Adicionales</label>
+          <textarea id="notes"
+                    [(ngModel)]="orderForm.notes"
+                    name="notes"
+                    placeholder="Observaciones o instrucciones especiales..."
+                    rows="3"></textarea>
+        </div>
+      </div>
+
+      <!-- Status Change Warning -->
+      <div class="alert-warning" *ngIf="isEditMode && orderForm.status !== currentOrder.status">
+        <span class="alert-icon">⚠️</span>
+        <p>
+          <strong>Cambio de estado detectado:</strong><br>
+          De "{{ currentOrder.status }}" a "{{ orderForm.status }}"<br>
+          <small>Asegúrate de que este cambio es correcto antes de guardar.</small>
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeModal()">
+          Cancelar
+        </button>
+        <button type="submit"
+                class="btn-primary"
+                [disabled]="!isFormValid()"
+                *ngIf="!isViewOnly || isEditMode">
+          {{ isEditMode ? 'Actualizar' : 'Crear' }} Pedido
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

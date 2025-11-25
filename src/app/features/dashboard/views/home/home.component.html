@@ -1,0 +1,67 @@
+<div class="home-container">
+  <!-- Welcome Section with User Info -->
+  <div class="welcome-section">
+    <div class="welcome-header">
+      <div class="greeting-content">
+        <h1>{{ getGreeting() }}, {{ userName }}</h1>
+        <p class="user-role">
+          <span class="role-badge">{{ userRole }}</span>
+          <span class="separator">•</span>
+          <span class="date">{{ getCurrentDate() }}</span>
+        </p>
+      </div>
+      <div class="system-info">
+        <div class="info-icon">🏢</div>
+        <div class="info-content">
+          <h3>Sistema de Gestión Logística</h3>
+          <p>Plataforma integral para la administración de inventario, pedidos y entregas. Optimiza tu flujo de trabajo desde la recepción hasta la entrega final.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Overview -->
+  <div class="stats-grid">
+    <div class="stat-card" *ngFor="let stat of statsCards" [style.border-left-color]="stat.color">
+      <div class="stat-icon">{{ stat.icon }}</div>
+      <div class="stat-info">
+        <h3>{{ stat.label }}</h3>
+        <div class="stat-bottom">
+          <p class="stat-value">{{ stat.value }}</p>
+          <span class="stat-trend" [class.positive]="stat.trend.startsWith('+')">{{ stat.trend }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow Cards Section -->
+  <div class="workflow-section">
+    <div class="section-header">
+      <h2>Flujos de Trabajo</h2>
+      <p>Accede rápidamente a cada módulo del sistema</p>
+    </div>
+
+    <div class="workflow-grid">
+      <a *ngFor="let card of quickAccessCards"
+         [routerLink]="card.path"
+         class="workflow-card"
+         [style.--card-color]="card.color">
+        <div class="card-header">
+          <div class="card-icon" [style.background]="card.color">{{ card.icon }}</div>
+          <div class="card-count" *ngIf="card.count > 0">
+            <span class="count-number">{{ card.count }}</span>
+            <span class="count-label">{{ card.countLabel }}</span>
+          </div>
+        </div>
+        <div class="card-content">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+        </div>
+        <div class="card-footer">
+          <span class="card-link">Ver módulo</span>
+          <span class="arrow-icon">→</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>

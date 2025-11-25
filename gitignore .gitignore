@@ -1,0 +1,4 @@
+# Environment files with sensitive data
+src/environments/environment.local.ts
+.env
+.env.local

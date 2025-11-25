@@ -1,0 +1,152 @@
+<div class="review-container">
+  <!-- Header -->
+  <div class="review-header">
+    <div class="header-content">
+      <h1>Revisión de Pedidos</h1>
+      <p>Verifica que todos los productos estén correctos antes de enviar a entrega</p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-badge">
+        <span class="stat-number">{{ filteredOrders.length }}</span>
+        <span class="stat-label">{{ filteredOrders.length === 1 ? 'Pedido' : 'Pedidos' }} en Revisión</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Section -->
+  <div class="search-section">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Buscar por número de pedido o cliente..."
+        class="search-input"
+      />
+    </div>
+  </div>
+
+  <!-- Orders List -->
+  <div class="orders-list" *ngIf="filteredOrders.length > 0">
+    <div 
+      class="order-card" 
+      *ngFor="let order of filteredOrders"
+      [class.expanded]="isOrderExpanded(order.id)"
+      [class.completed]="areAllItemsChecked(order)"
+    >
+      <!-- Order Header -->
+      <div class="order-header" (click)="toggleOrderExpansion(order.id)">
+        <div class="order-info">
+          <div class="order-number-section">
+            <span class="order-number">{{ order.orderNumber }}</span>
+            <span class="priority-badge">
+              {{ getPriorityIcon(order.priority) }} {{ order.priority }}
+            </span>
+          </div>
+          <div class="customer-info">
+            <strong>{{ order.customerName }}</strong>
+            <small>{{ order.customerEmail }} • {{ order.customerPhone }}</small>
+          </div>
+        </div>
+
+        <div class="order-summary">
+          <div class="progress-section">
+            <div class="progress-info">
+              <span class="progress-text">
+                {{ getCheckedItemsCount(order) }} / {{ order.items.length }} productos revisados
+              </span>
+              <span class="progress-percentage">{{ getProgressPercentage(order) }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div 
+                class="progress-fill" 
+                [style.width.%]="getProgressPercentage(order)"
+              ></div>
+            </div>
+          </div>
+
+          <button class="expand-btn" type="button">
+            <span *ngIf="!isOrderExpanded(order.id)">▼</span>
+            <span *ngIf="isOrderExpanded(order.id)">▲</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Details (Expanded) -->
+      <div class="order-details" *ngIf="isOrderExpanded(order.id)">
+        <!-- Delivery Address -->
+        <div class="detail-section">
+          <h3>📍 Dirección de Entrega</h3>
+          <p>{{ order.deliveryAddress }}</p>
+        </div>
+
+        <!-- Notes -->
+        <div class="detail-section" *ngIf="order.notes">
+          <h3>📝 Notas</h3>
+          <p>{{ order.notes }}</p>
+        </div>
+
+        <!-- Products Checklist -->
+        <div class="detail-section">
+          <h3>✓ Productos a Revisar</h3>
+          <div class="products-checklist">
+            <div 
+              class="checklist-item" 
+              *ngFor="let item of order.items; let i = index"
+              [class.checked]="item.checked"
+            >
+              <label class="checkbox-label">
+                <input 
+                  type="checkbox" 
+                  [checked]="item.checked"
+                  (change)="toggleItemChecked(order, i)"
+                />
+                <span class="checkbox-custom"></span>
+                <div class="item-info">
+                  <div class="item-header">
+                    <span class="item-code">{{ item.productCode }}</span>
+                    <span class="item-name">{{ item.productName }}</span>
+                  </div>
+                  <div class="item-quantity">
+                    <span class="quantity-badge">{{ item.quantity }} {{ item.unit }}</span>
+                    <span class="verification-label">Verificar cantidad y condición</span>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-section">
+          <button 
+            type="button"
+            class="btn-delivery"
+            [disabled]="!areAllItemsChecked(order)"
+            (click)="moveToDelivery(order)"
+          >
+            <span class="btn-icon">🚚</span>
+            Enviar a Entrega
+          </button>
+          <p class="action-hint" *ngIf="!areAllItemsChecked(order)">
+            Completa la revisión de todos los productos para continuar
+          </p>
+        </div>
+
+        <!-- Order Info Footer -->
+        <div class="order-footer">
+          <small>Creado: {{ formatDate(order.createdAt) }}</small>
+          <small>Por: {{ order.createdBy }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredOrders.length === 0">
+    <div class="empty-icon">✓</div>
+    <h3>No hay pedidos en revisión</h3>
+    <p *ngIf="searchTerm">No se encontraron pedidos con ese término de búsqueda</p>
+    <p *ngIf="!searchTerm">Los pedidos aparecerán aquí cuando estén en estado "En Revisión"</p>
+  </div>
+</div>

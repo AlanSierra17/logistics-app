@@ -1,0 +1,15 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\src",
+    "\\src\\app",
+    "\\src\\app\\features",
+    "\\src\\app\\features\\auth",
+    "\\src\\app\\features\\auth\\login",
+    "\\src\\app\\features\\dashboard",
+    "\\src\\app\\features\\dashboard\\views",
+    "\\src\\app\\features\\dashboard\\views\\home",
+    "\\src\\assets"
+  ],
+  "PreviewInSolutionExplorer": false
+}

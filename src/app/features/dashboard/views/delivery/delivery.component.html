@@ -1,0 +1,238 @@
+<div class="delivery-container">
+  <!-- Header -->
+  <div class="delivery-header">
+    <div class="header-content">
+      <h1>Gestión de Entregas</h1>
+      <p>Administra el proceso de entrega de pedidos</p>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📦</div>
+      <div class="stat-info">
+        <h3>Total en Entrega</h3>
+        <p class="stat-value">{{ stats.totalInDelivery }}</p>
+      </div>
+    </div>
+    <div class="stat-card pending">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-info">
+        <h3>Pendientes</h3>
+        <p class="stat-value">{{ stats.pendingDelivery }}</p>
+      </div>
+    </div>
+    <div class="stat-card process">
+      <div class="stat-icon">🚚</div>
+      <div class="stat-info">
+        <h3>En Proceso</h3>
+        <p class="stat-value">{{ stats.inProcess }}</p>
+      </div>
+    </div>
+    <div class="stat-card completed">
+      <div class="stat-icon">✓</div>
+      <div class="stat-info">
+        <h3>Terminadas</h3>
+        <p class="stat-value">{{ stats.completed }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-container">
+    <button 
+      class="tab-button"
+      [class.active]="activeTab === DeliverySubStatus.PENDING"
+      (click)="changeTab(DeliverySubStatus.PENDING)"
+    >
+      <span class="tab-icon">⏳</span>
+      <span class="tab-label">Pendiente Entrega</span>
+      <span class="tab-count">{{ stats.pendingDelivery }}</span>
+    </button>
+    <button 
+      class="tab-button"
+      [class.active]="activeTab === DeliverySubStatus.IN_PROCESS"
+      (click)="changeTab(DeliverySubStatus.IN_PROCESS)"
+    >
+      <span class="tab-icon">🚚</span>
+      <span class="tab-label">En Proceso</span>
+      <span class="tab-count">{{ stats.inProcess }}</span>
+    </button>
+    <button 
+      class="tab-button"
+      [class.active]="activeTab === DeliverySubStatus.COMPLETED"
+      (click)="changeTab(DeliverySubStatus.COMPLETED)"
+    >
+      <span class="tab-icon">✓</span>
+      <span class="tab-label">Terminada</span>
+      <span class="tab-count">{{ stats.completed }}</span>
+    </button>
+  </div>
+
+  <!-- Search Section -->
+  <div class="search-section">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Buscar por número, cliente o dirección..."
+        class="search-input"
+      />
+    </div>
+    <div class="results-count">
+      {{ filteredOrders.length }} {{ filteredOrders.length === 1 ? 'pedido' : 'pedidos' }}
+    </div>
+  </div>
+
+  <!-- Orders List -->
+  <div class="orders-list" *ngIf="filteredOrders.length > 0">
+    <div 
+      class="order-card" 
+      *ngFor="let order of filteredOrders"
+      [class.expanded]="isOrderExpanded(order.id)"
+    >
+      <!-- Order Header -->
+      <div class="order-header" (click)="toggleOrderExpansion(order.id)">
+        <div class="order-info">
+          <div class="order-number-section">
+            <span class="order-number">{{ order.orderNumber }}</span>
+            <span class="priority-badge" [ngClass]="getPriorityClass(order.priority)">
+              {{ getPriorityIcon(order.priority) }} {{ order.priority }}
+            </span>
+          </div>
+          <div class="customer-info">
+            <strong>{{ order.customerName }}</strong>
+            <small>{{ order.customerPhone }}</small>
+          </div>
+          <div class="address-info">
+            <span class="address-icon">📍</span>
+            <span>{{ order.deliveryAddress }}</span>
+          </div>
+        </div>
+
+        <div class="order-summary">
+          <div class="products-count">
+            <span class="count-number">{{ order.items.length }}</span>
+            <span class="count-label">{{ order.items.length === 1 ? 'producto' : 'productos' }}</span>
+          </div>
+
+          <button class="expand-btn" type="button">
+            <span *ngIf="!isOrderExpanded(order.id)">▼</span>
+            <span *ngIf="isOrderExpanded(order.id)">▲</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Details (Expanded) -->
+      <div class="order-details" *ngIf="isOrderExpanded(order.id)">
+        <!-- Customer Contact -->
+        <div class="detail-section">
+          <h3>👤 Información de Contacto</h3>
+          <div class="contact-grid">
+            <div class="contact-item">
+              <span class="contact-label">Email:</span>
+              <span class="contact-value">{{ order.customerEmail }}</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Teléfono:</span>
+              <span class="contact-value">{{ order.customerPhone }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products List -->
+        <div class="detail-section">
+          <h3>📦 Productos a Entregar</h3>
+          <div class="products-list">
+            <div class="product-item" *ngFor="let item of order.items">
+              <span class="product-code">{{ item.productCode }}</span>
+              <span class="product-name">{{ item.productName }}</span>
+              <span class="product-quantity">{{ item.quantity }} {{ item.unit }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="detail-section" *ngIf="order.notes">
+          <h3>📝 Notas</h3>
+          <p class="notes-text">{{ order.notes }}</p>
+        </div>
+
+        <!-- Delivery Dates -->
+        <div class="detail-section" *ngIf="order.deliveryStartedAt || order.deliveryCompletedAt">
+          <h3>📅 Fechas de Entrega</h3>
+          <div class="dates-grid">
+            <div class="date-item" *ngIf="order.deliveryStartedAt">
+              <span class="date-label">Inicio:</span>
+              <span class="date-value">{{ formatDate(order.deliveryStartedAt) }}</span>
+            </div>
+            <div class="date-item" *ngIf="order.deliveryCompletedAt">
+              <span class="date-label">Completada:</span>
+              <span class="date-value">{{ formatDate(order.deliveryCompletedAt) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-section">
+          <!-- Pending Delivery Actions -->
+          <button 
+            *ngIf="activeTab === DeliverySubStatus.PENDING"
+            type="button"
+            class="btn-action btn-start"
+            (click)="startDelivery(order)"
+          >
+            <span class="btn-icon">🚀</span>
+            Iniciar Entrega
+          </button>
+
+          <!-- In Process Actions -->
+          <button 
+            *ngIf="activeTab === DeliverySubStatus.IN_PROCESS"
+            type="button"
+            class="btn-action btn-complete"
+            (click)="completeDelivery(order)"
+          >
+            <span class="btn-icon">✓</span>
+            Marcar como Terminada
+          </button>
+
+          <!-- Completed Actions -->
+          <button 
+            *ngIf="activeTab === DeliverySubStatus.COMPLETED"
+            type="button"
+            class="btn-action btn-delivered"
+            (click)="markAsDelivered(order)"
+          >
+            <span class="btn-icon">📋</span>
+            Confirmar Entrega al Cliente
+          </button>
+        </div>
+
+        <!-- Order Footer -->
+        <div class="order-footer">
+          <small>Creado: {{ formatDate(order.createdAt) }}</small>
+          <small>Por: {{ order.createdBy }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredOrders.length === 0">
+    <div class="empty-icon">🚚</div>
+    <h3>No hay pedidos en esta categoría</h3>
+    <p *ngIf="searchTerm">No se encontraron pedidos con ese término de búsqueda</p>
+    <p *ngIf="!searchTerm && activeTab === DeliverySubStatus.PENDING">
+      Los pedidos pendientes de entrega aparecerán aquí
+    </p>
+    <p *ngIf="!searchTerm && activeTab === DeliverySubStatus.IN_PROCESS">
+      Los pedidos en proceso de entrega aparecerán aquí
+    </p>
+    <p *ngIf="!searchTerm && activeTab === DeliverySubStatus.COMPLETED">
+      Las entregas terminadas aparecerán aquí hasta que se confirme la entrega al cliente
+    </p>
+  </div>
+</div>
